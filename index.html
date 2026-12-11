@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quaderns de lectura</title>
+<style>
+:root{--bg:#faf8f4;--fg:#1f1d1a;--mut:#6b655c;--card:#fff;--line:#e6e1d8;--acc:#8a3b12;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#171614;--fg:#ece8e1;--mut:#a39c90;--card:#211f1c;--line:#34312c;--acc:#e0915f;--err:#f2b8b5}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 Georgia,"Times New Roman",serif}
+main{max-width:760px;margin:0 auto;padding:56px 22px 40px}
+.k{font:600 12px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin:0 0 10px}
+h1{font-size:40px;line-height:1.1;margin:0 0 12px}p.l{color:var(--mut);margin:0 0 30px}
+a.c{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0 0 16px;transition:border-color .15s,transform .15s}
+a.c:hover{border-color:var(--acc);transform:translateY(-1px)}
+a.c h2{margin:0 0 6px;font-size:24px}a.c p{margin:0;color:var(--mut);font-size:15.5px}
+form{display:flex;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+label{width:100%;font:600 14px system-ui,sans-serif}
+input{flex:1;min-width:200px;font:16px system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+button{font:600 15px system-ui,sans-serif;padding:10px 18px;border:0;border-radius:10px;background:var(--acc);color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#err{width:100%;margin:4px 0 0;color:var(--err);font:14px system-ui,sans-serif;min-height:1.2em}
+.out{background:none;color:var(--mut);padding:0;font-weight:400;text-decoration:underline}
+footer{color:var(--mut);font:13px/1.5 system-ui,sans-serif;margin-top:36px;border-top:1px solid var(--line);padding-top:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p class="k">Quaderns de lectura</p>
+<h1>Quaderns d'estudi</h1>
+<p class="l">Quaderns personals. El contingut està xifrat i només s'obre amb la contrasenya.</p>
+<form id="f" hidden>
+  <label for="pw">Contrasenya</label>
+  <input id="pw" type="password" autocomplete="current-password" required>
+  <button id="go">Entra</button>
+  <p id="err" role="alert"></p>
+</form>
+<div id="list" hidden>
+  <a class="c" href="sagrada-familia/"><h2>Sagrada Família</h2><p>Història, arquitectura i simbolisme de la basílica de Gaudí.</p></a>
+  <a class="c" href="passeig-de-gracia/"><h2>Passeig de Gràcia</h2><p>L'escenari burgès: dos segles d'història del passeig.</p></a>
+  <a class="c" href="montserrat/"><h2>Montserrat</h2><p>La muntanya, el santuari, la Moreneta i la seva història.</p></a>
+  <p><button class="out" id="out">Tanca la sessió en aquest dispositiu</button></p>
+</div>
+<p id="nosw" hidden>Aquest navegador no permet obrir els quaderns (cal un navegador modern i una connexió segura).</p>
+<footer>El contingut es desxifra només dins del teu navegador; al servidor només hi ha fitxers xifrats.</footer>
+</main>
+<script>
+(async function(){
+  var $=function(s){return document.getElementById(s)};
+  if(!('serviceWorker' in navigator)||!window.crypto||!crypto.subtle){$('nosw').hidden=false;return}
+  try{await navigator.serviceWorker.register('sw.js')}catch(e){$('nosw').hidden=false;return}
+  function db(){return new Promise(function(ok,ko){var r=indexedDB.open('quaderns-clau',1);r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){ko(r.error)}})}
+  async function idb(op,val){var d=await db();return new Promise(function(ok,ko){var t=d.transaction('k',op==='get'?'readonly':'readwrite'),s=t.objectStore('k');var r=op==='get'?s.get('key'):op==='del'?s.delete('key'):s.put(val,'key');r.onsuccess=function(){ok(r.result)};r.onerror=function(){ko(r.error)}})}
+  var ki=await (await fetch('keyinfo.json',{cache:'no-store'})).json();
+  function b64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+  async function check(key){var c=b64(ki.check);try{await crypto.subtle.decrypt({name:'AES-GCM',iv:c.subarray(0,12)},key,c.subarray(12));return true}catch(e){return false}}
+  async function show(){var k=await idb('get');var ok=k&&await check(k);if(k&&!ok)await idb('del');$('list').hidden=!ok;$('f').hidden=!!ok;if(!ok)$('pw').focus()}
+  $('f').onsubmit=async function(ev){ev.preventDefault();$('go').disabled=true;$('err').textContent='';
+    try{var base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('pw').value.trim()),'PBKDF2',false,['deriveKey']);
+      var key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(ki.salt),iterations:ki.iter},base,{name:'AES-GCM',length:256},false,['decrypt']);
+      if(!await check(key)){$('err').textContent='Contrasenya incorrecta.';return}
+      await idb('put',key);await navigator.serviceWorker.ready;$('pw').value='';var t=new URLSearchParams(location.search).get('torna');if(t&&/^[a-z-]+$/.test(t)){location.href=t+'/';return}await show()}
+    finally{$('go').disabled=false}};
+  $('out').onclick=async function(){await idb('del');await show()};
+  await show();
+  var t0=new URLSearchParams(location.search).get('torna');if(!$('list').hidden&&t0&&/^[a-z-]+$/.test(t0)){await navigator.serviceWorker.ready;location.replace(t0+'/')}
+})();
+</script>
+</body>
+</html>
