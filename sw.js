@@ -1,6 +1,6 @@
 // Desxifra al vol els quaderns (fitxers .enc) amb la clau guardada en aquest navegador.
 const BASE = new URL('./', self.registration.scope).pathname;
-const QUADERNS = /^(montserrat|passeig-de-gracia|sagrada-familia)\/(.*)$/;
+const QUADERNS = /^(montserrat|passeig-de-gracia|sagrada-familia|pedralbes)\/(.*)$/;
 const TYPES = { html: 'text/html; charset=utf-8', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', json: 'application/json', pdf: 'application/pdf', css: 'text/css', js: 'text/javascript' };
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

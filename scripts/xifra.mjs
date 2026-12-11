@@ -7,6 +7,7 @@ const QUADERNS = {
   'montserrat': 'C:/Dev/Cuaderno-Montserrat/cuaderno_montserrat/web',
   'passeig-de-gracia': 'C:/Dev/Cuaderno-PasseigDeGracia/cuaderno_passeig/web',
   'sagrada-familia': 'C:/Dev/Cuaderno-SagradaFamilia/web',
+  'pedralbes': 'C:/Dev/Cuaderno-Pedralbes/web',
 };
 const ITER = 310000;
 const pw = (process.env.CUADERNOS_CLAU || fs.readFileSync(path.join(ROOT, '..', 'cuadernos-clau.txt'), 'utf8')).trim();
